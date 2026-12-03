@@ -1,0 +1,66 @@
+# Final LaRIN / PreLaRIN configuration (inductive gene-holdout setting).
+# scripts/run_larin.py fills in the task, seed and output paths.
+
+general:
+  name: larin
+  seed: 0
+  gpu: 0
+  output_csv: results.csv
+
+data:
+  root_path: benchmark_dataset
+  split_root: data_tf_holdout
+  data_type: Specific
+  dataset: hESC
+  tf_num: 500
+
+model:
+  hidden_dims: [128, 64, 64]        # f_node width and 3 message-passing layers
+  decoder_hidden_dim: 32
+  output_dim: 16                    # output embedding dimension
+  dropout: 0.35                     # message-passing dropout
+  output_dropout: 0.01              # output dropout
+  relation_dim: 64                  # relation dimension d_r
+  relation_encoder_hidden: 512
+  num_codes: 16                     # codebook size K
+  vq:
+    decay: 0.95                     # EMA decay
+    dead_code_threshold: 2.0
+    commitment_weight: 0.15         # lambda_com
+    diversity_weight: 0.2           # lambda_div
+    orthogonal_weight: 0.02         # lambda_orth
+  decoder:
+    temperature: 0.2                # tau
+    alpha_init: 0.1                 # initial alpha
+  chunk_size: 65536
+  pair_chunk_size: 8192
+
+pretraining:                        # MLRR (PreLaRIN only)
+  epochs: 200
+  lr: 1.0e-4
+  weight_decay: 0.0
+  gradient_clip: 1.0                # maximum gradient norm
+  edge_mask_rate: 0.2
+  negative_ratio: 1                 # corrupted pairs per masked positive
+  teacher_momentum: 0.996
+  teacher_temperature: 0.1
+  student_temperature: 0.2
+  sinkhorn_iterations: 3
+  relation_weight: 1.0              # lambda_rel
+  latent_weight: 0.25               # lambda_lat
+  balance_weight: 0.05              # lambda_bal
+  edge_weight: 0.5                  # lambda_edge
+  vq_weight: 0.1                    # lambda_VQ
+  log_interval: 10
+  checkpoint: ''
+
+training:                           # downstream (LaRIN and PreLaRIN fine-tuning)
+  epochs: 200
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  lr_step_size: 10
+  lr_gamma: 0.999
+  vq_weight: 0.5                    # lambda_VQ
+  validation_interval: 25
+  log_interval: 25
+  pretrained_checkpoint: ''         # PreLaRIN: MLRR checkpoint of the same seed
